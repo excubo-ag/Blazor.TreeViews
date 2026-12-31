@@ -15,10 +15,11 @@ namespace Excubo.Blazor.TreeViews
         [Parameter] public RenderFragment ChildContent { get; set; }
         [Parameter] public bool ContentIsCollapsable { get; set; }
         private bool Collapsed { get; set; }
+        private bool disposed;
         internal readonly HashSet<Item> Children = new HashSet<Item>();
         protected override void OnInitialized()
         {
-            if (TreeView.InitiallyCollapsed)
+            if (TreeView?.InitiallyCollapsed == true)
             {
                 Collapsed = true;
             }
@@ -31,9 +32,14 @@ namespace Excubo.Blazor.TreeViews
         }
         public void Dispose()
         {
+            disposed = true;
             if (Parent != null)
             {
                 Parent.Children.Remove(this);
+                if (!Parent.disposed)
+                {
+                    Parent.StateHasChanged();
+                }
             }
         }
     }
