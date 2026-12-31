@@ -28,12 +28,14 @@ namespace Excubo.Blazor.TreeViews
         /// </summary>
         [Parameter]
         public Func<IEnumerable<T>, IEnumerable<T>> SortBy { get; set; } = (e) => e;
+        internal Func<IEnumerable<T>, IEnumerable<T>> EffectiveSortBy => SortBy ?? ((e) => e);
 
         /// <summary>
         /// Controls which items are ignored. When an item is filtered, it and all its children are not displayed.
         /// </summary>
         [Parameter]
         public Func<IEnumerable<T>, IEnumerable<T>> FilterBy { get; set; } = (e) => e;
+        internal Func<IEnumerable<T>, IEnumerable<T>> EffectiveFilterBy => FilterBy ?? ((e) => e);
         /// <summary>
         /// When set to true, the checkboxes are disabled and the tree will not respond to user's actions.
         /// </summary>
