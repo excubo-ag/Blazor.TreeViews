@@ -1,17 +1,32 @@
 ﻿@using Microsoft.JSInterop
+@implements IDisposable
 @inject IJSRuntime js
 
 <input @ref="checkbox" type="checkbox" checked="@Value" disabled="@Disabled" @onclick="() => { Value = (Value != true); ValueChanged?.Invoke(Value); }" @onclick:stopPropagation />
 
 @code {
     private ElementReference checkbox;
+    private bool disposed;
     [Parameter] public bool Value { get; set; }
     [Parameter] public Action<bool> ValueChanged { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Indeterminate { get; set; }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await js.InvokeVoidAsync("eval", $"document.querySelector('[_bl_{checkbox.Id}=\"\"]').indeterminate = {(Indeterminate ? "true" : "false")}");
+        if (!disposed && !string.IsNullOrEmpty(checkbox.Id))
+        {
+            try
+            {
+                await js.InvokeVoidAsync("eval", $"{{ let e = document.querySelector('[_bl_{checkbox.Id}=\"\"]'); if (e) e.indeterminate = {(Indeterminate ? "true" : "false")}; }}");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+            {
+            }
+        }
         await base.OnAfterRenderAsync(firstRender);
+    }
+    public void Dispose()
+    {
+        disposed = true;
     }
 }
