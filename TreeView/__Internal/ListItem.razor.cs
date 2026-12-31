@@ -16,10 +16,6 @@ namespace Excubo.Blazor.TreeViews.__Internal
             {
                 return;
             }
-            if (!newSelected && !Selected && Indeterminate)
-            {
-                return;
-            }
             if (newSelected == Selected && !Indeterminate)
             {
                 return;
@@ -74,6 +70,7 @@ namespace Excubo.Blazor.TreeViews.__Internal
         protected override void OnInitialized()
         {
             CollapsedChanged = async () => { await CollapseHasChanged.InvokeAsync(Collapsed); };
+            TreeView.SelectionRefreshedWithSnapshot += RefreshProgrammaticSelections;
             if (TreeView.InitiallyCollapsed)
             {
                 Collapsed = true;
@@ -85,11 +82,47 @@ namespace Excubo.Blazor.TreeViews.__Internal
             }
             base.OnInitialized();
         }
-        void RefreshProgrammaticSelections()
-		{
-			var this_should_be_selected = Parent?.Selected == true || TreeView.SelectedItems?.Contains(Item) == true;
-			SelectedChanged(this_should_be_selected);
-		}
+        private void RefreshProgrammaticSelections(HashSet<T> targetSelected)
+        {
+            if (disposed || Parent != null)
+            {
+                return;
+            }
+            RefreshSelectionRecursive(targetSelected, false);
+        }
+        private void RefreshSelectionRecursive(HashSet<T> targetSelected, bool parentSelected)
+        {
+            if (disposed)
+            {
+                return;
+            }
+            var selfSelected = Disabled ? Selected : (parentSelected || targetSelected.Contains(Item));
+            if (Children.Any())
+            {
+                foreach (var child in Children)
+                {
+                    child.RefreshSelectionRecursive(targetSelected, selfSelected);
+                }
+                var indeterminate = Children.Any(x => x.Indeterminate) || (Children.Any(x => x.Selected) && Children.Any(x => !x.Selected));
+                var newSelected = Children.All(x => x.Selected && !x.Indeterminate);
+                ApplySelectionState(newSelected, indeterminate);
+            }
+            else
+            {
+                ApplySelectionState(selfSelected, false);
+            }
+        }
+        private void ApplySelectionState(bool newSelected, bool newIndeterminate)
+        {
+            var changed = Selected != newSelected || Indeterminate != newIndeterminate;
+            Selected = newSelected;
+            Indeterminate = newIndeterminate;
+            TreeView.UpdateSelection(Item, Selected, Indeterminate);
+            if (changed)
+            {
+                InvokeAsync(StateHasChangedIfNotDisposed);
+            }
+        }
 		protected override void OnAfterRender(bool firstRender)
         {
             if (disposed)
@@ -108,7 +141,6 @@ namespace Excubo.Blazor.TreeViews.__Internal
         }
         protected override void OnParametersSet()
 		{
-			TreeView.SelectionRefreshedProgrammatically += RefreshProgrammaticSelections;
 			if (Parent != null)
             {
                 if (Parent.Children.Add(this))
@@ -192,12 +224,15 @@ namespace Excubo.Blazor.TreeViews.__Internal
                 return;
             }
             disposed = true;
+            if (TreeView != null)
+            {
+                TreeView.SelectionRefreshedWithSnapshot -= RefreshProgrammaticSelections;
+            }
             if (Parent != null)
             {
                 Parent.OnSelectedChanged -= ReactOnSelectedChanged;
                 Parent.Children.Remove(this);
                 Parent.ReevaluateSelected();
-                TreeView.SelectionRefreshedProgrammatically -= RefreshProgrammaticSelections;
             }
         }
         private RenderFragment LoadChildrenTemplate => (TreeView as TreeViewAsync<T>)?.LoadingTemplate;
