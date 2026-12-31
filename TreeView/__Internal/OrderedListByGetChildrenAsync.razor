@@ -1,5 +1,6 @@
 ﻿@typeparam T
 @inherits OrderedListAsyncBase<T>
+@implements IDisposable
 
 <OrderedList Collapsed="Collapsed" Class="@Class">
      @foreach (var item in childItems)
@@ -32,22 +33,116 @@
         public bool HasChildren { get; set; } = false;
         public bool LoadingChildren { get; set; } = false;
         public int Index { get; set; }
+        internal bool HasChildrenEvaluated { get; set; }
     }
 
+    private bool disposed;
+    private bool isLoading;
+    private bool loaded;
+    private readonly List<ChildItem> allItems = new List<ChildItem>();
     List<ChildItem> childItems = new List<ChildItem>();
 
     protected override async Task OnInitializedAsync()
     {
-        await Loading.InvokeAsync(true);
-        foreach (var item in SortBy(FilterBy(await GetChildrenAsync(Parental))).ToList())
+        if (GetChildrenAsync == null)
         {
-            childItems.Add(new ChildItem { Value = item, HasChildren = true });
+            loaded = true;
+            await base.OnInitializedAsync();
+            return;
         }
-        await Loading.InvokeAsync(false);
-        await base.OnInitializedAsync();
-        foreach (var childItem in childItems)
+        isLoading = true;
+        await Loading.InvokeAsync(true);
+        List<T> fetched;
+        try
         {
-            childItem.HasChildren = await TreeViewAsync.HasChildrenAsync(childItem.Value);
+            fetched = await GetChildrenAsync(Parental) ?? new List<T>();
+        }
+        finally
+        {
+            if (isLoading)
+            {
+                isLoading = false;
+                if (!disposed)
+                {
+                    await Loading.InvokeAsync(false);
+                }
+            }
+        }
+        if (disposed)
+        {
+            return;
+        }
+        var hasChildrenCheckMissing = TreeViewAsync?.HasChildrenAsync == null;
+        foreach (var item in fetched)
+        {
+            allItems.Add(new ChildItem { Value = item, HasChildren = true, HasChildrenEvaluated = hasChildrenCheckMissing });
+        }
+        loaded = true;
+        ApplyFilterAndSort();
+        await base.OnInitializedAsync();
+        if (!hasChildrenCheckMissing)
+        {
+            StateHasChanged();
+            await EvaluateHasChildrenAsync();
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loaded && !disposed)
+        {
+            ApplyFilterAndSort();
+            await EvaluateHasChildrenAsync();
+        }
+        await base.OnParametersSetAsync();
+    }
+
+    private void ApplyFilterAndSort()
+    {
+        var sort = SortBy ?? ((e) => e);
+        var filter = FilterBy ?? ((e) => e);
+        var visibleValues = sort(filter(allItems.Select(x => x.Value))).ToList();
+        var remaining = new List<ChildItem>(allItems);
+        var next = new List<ChildItem>(visibleValues.Count);
+        foreach (var val in visibleValues)
+        {
+            var idx = remaining.FindIndex(c => EqualityComparer<T>.Default.Equals(c.Value, val));
+            if (idx >= 0)
+            {
+                next.Add(remaining[idx]);
+                remaining.RemoveAt(idx);
+            }
+        }
+        childItems = next;
+    }
+
+    private async Task EvaluateHasChildrenAsync()
+    {
+        if (TreeViewAsync?.HasChildrenAsync == null)
+        {
+            return;
+        }
+        foreach (var childItem in childItems.ToList())
+        {
+            if (disposed)
+            {
+                return;
+            }
+            if (!childItem.HasChildrenEvaluated)
+            {
+                childItem.HasChildren = await TreeViewAsync.HasChildrenAsync(childItem.Value);
+                childItem.HasChildrenEvaluated = true;
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        if (isLoading)
+        {
+            isLoading = false;
+            _ = Loading.InvokeAsync(false);
         }
     }
 
