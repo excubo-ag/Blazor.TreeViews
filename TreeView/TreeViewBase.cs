@@ -81,11 +81,20 @@ namespace Excubo.Blazor.TreeViews
         public bool InitiallyCollapsed { get; set; }
 		public async void RefreshSelection()
 		{
+            var snapshot = SelectedItems != null ? new HashSet<T>(SelectedItems) : new HashSet<T>();
+            SelectionRefreshedWithSnapshot?.Invoke(snapshot);
             SelectionRefreshedProgrammatically?.Invoke();
-            await InvokeAsync(StateHasChanged);
+            try
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+            catch
+            {
+            }
 		}
         public delegate void SelectionRefreshHandler();
         public SelectionRefreshHandler SelectionRefreshedProgrammatically;
+        internal Action<HashSet<T>> SelectionRefreshedWithSnapshot;
 		internal void UpdateSelection(T item, bool selected, bool indeterminate)
         {
             if (SelectedItems == null)
