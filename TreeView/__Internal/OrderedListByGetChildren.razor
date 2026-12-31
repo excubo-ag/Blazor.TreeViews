@@ -4,13 +4,13 @@
 <OrderedList Collapsed="Collapsed" Class="@Class">
     @foreach (var item in SortBy(Parental))
     {
-        <ListItem @key="item" Context="ChildCollapsed" Item="item" Level="Level" HasChildren="TreeView.HasChildren(item)">
+        <ListItem @key="item" Context="ChildCollapsed" Item="item" Level="Level" HasChildren="TreeView.CheckHasChildren(item)">
             @{
-                var sub_items = GetChildren(item);
-                sub_items = sub_items == null ? null : FilterBy(sub_items).ToList();
-                if (sub_items != null)
+                if (!TreeView.IsLazyLoading || !ChildCollapsed)
                 {
-                    if (!TreeView.IsLazyLoading || !ChildCollapsed)
+                    var sub_items = GetChildren?.Invoke(item);
+                    sub_items = sub_items == null ? null : (FilterBy ?? ((e) => e))(sub_items).ToList();
+                    if (sub_items != null && sub_items.Any())
                     {
                         <OrderedListByGetChildren Level="Level + 1"
                                                   Collapsed="ChildCollapsed"
