@@ -196,7 +196,11 @@ namespace Excubo.Blazor.TreeViews.__Internal
             {
                 Parent.OnSelectedChanged -= ReactOnSelectedChanged;
                 Parent.Children.Remove(this);
-                Parent.ReevaluateSelected();
+                var unmountingDueToLazyCollapse = Parent.Collapsed && (TreeView is TreeViewAsync<T> || (TreeView as TreeView<T>)?.IsLazyLoading == true);
+                if (!Parent.disposed && !unmountingDueToLazyCollapse)
+                {
+                    Parent.ReevaluateSelected();
+                }
                 TreeView.SelectionRefreshedProgrammatically -= RefreshProgrammaticSelections;
             }
         }
