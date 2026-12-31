@@ -78,9 +78,10 @@ namespace Excubo.Blazor.TreeViews.__Internal
             {
                 Collapsed = true;
             }
+            _disabled = TreeView.ItemDisabled?.Invoke(Item) ?? false;
             if (!Disabled)
             {
-                var this_should_be_selected = Parent?.Selected == true || TreeView.SelectedItems?.Contains(Item) == true;
+                var this_should_be_selected = (Parent?.Selected == true && !Parent.Indeterminate) || TreeView.SelectedItems?.Contains(Item) == true;
                 SelectedChanged(this_should_be_selected);
             }
             base.OnInitialized();
@@ -98,7 +99,7 @@ namespace Excubo.Blazor.TreeViews.__Internal
             }
             if (firstRender)
             {
-                if (TreeView.SelectedItems != null && TreeView.SelectedItems.Contains(Item))
+                if (!Disabled && TreeView.SelectedItems != null && TreeView.SelectedItems.Contains(Item))
                 {
                     SelectedChanged(true);
                 }
@@ -116,10 +117,7 @@ namespace Excubo.Blazor.TreeViews.__Internal
                     Parent.OnSelectedChanged += ReactOnSelectedChanged;
                 }
             }
-            if (TreeView.ItemDisabled != null)
-            {
-                _disabled = TreeView.ItemDisabled.Invoke(Item);
-            }
+            _disabled = TreeView.ItemDisabled?.Invoke(Item) ?? false;
             base.OnParametersSet();
         }
         private void ReevaluateSelected()

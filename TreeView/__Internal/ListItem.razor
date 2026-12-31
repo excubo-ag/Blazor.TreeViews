@@ -3,13 +3,13 @@
 @{
     var classes = string.Join(" ",
     "excubo-blazor-treeview-item",
-    (TreeView.Disabled ? "excubo-blazor-treeview-item-disabled" : ""),
+    (Disabled ? "excubo-blazor-treeview-item-disabled" : ""),
     (HasChildren ? "" : "excubo-blazor-treeview-item-nochildren"),
     ($"excubo-blazor-treeview-item-{(Collapsed ? "collapsed" : "expanded")}")
     );
 }
 <li class="@Class @classes">
-    <div style="display: flex; align-items: center; @(HasChildren ? "cursor: pointer" : "")" @onclick="() => { if (!HasChildren || TreeView.Disabled) { return; } Collapsed = !Collapsed; CollapsedChanged?.Invoke(); }">
+    <div style="display: flex; align-items: center; @(HasChildren && !Disabled ? "cursor: pointer" : "")" @onclick="() => { if (!HasChildren || Disabled) { return; } Collapsed = !Collapsed; CollapsedChanged?.Invoke(); }">
         <svg viewBox="0 0 16 16" style="height: 1em; transform: rotate(@(Collapsed ? 0 : 90)deg);">
             <path d="M 4 2 l 7 6 l -7 6" />
         </svg>
