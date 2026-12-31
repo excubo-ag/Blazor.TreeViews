@@ -29,24 +29,23 @@ namespace Excubo.Blazor.TreeViews
         /// </summary>
         [Parameter] public Func<T, bool> HasChildren { get; set; }
         private bool has_children_initialized;
-        internal bool IsLazyLoading;
+        internal bool IsLazyLoading => HasChildren != null;
+        internal bool CheckHasChildren(T item)
+        {
+            if (HasChildren != null)
+            {
+                return HasChildren(item);
+            }
+            var childItem = GetChildren?.Invoke(item);
+            return childItem != null && (FilterBy ?? ((e) => e))(childItem).Any();
+        }
         protected override void OnParametersSet()
         {
             if (!has_children_initialized)
             {
-                IsLazyLoading = HasChildren != null;
                 if (HasChildren != null)
                 {
                     InitiallyCollapsed = true; // Collapse all if we want lazy loading, else we'll load everything at first
-                }
-                else
-                {
-                    // In general case, we stay with default HasChildren behaviour
-                    HasChildren = item =>
-                    {
-                        var childItem = GetChildren(item);
-                        return childItem != null && childItem.Any();
-                    };
                 }
                 has_children_initialized = true;
             }
