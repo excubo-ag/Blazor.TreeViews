@@ -1,16 +1,16 @@
 ﻿
 
-.excubo-blazor-treeview-item svg path {
+.excubo-blazor-treeview-item > div:first-child > svg:first-child path {
     stroke: black;
     fill: transparent;
     stroke-width: 2;
 }
 
-.excubo-blazor-treeview-item-disabled svg path {
+.excubo-blazor-treeview-item-disabled > div:first-child > svg:first-child path {
     stroke: gray;
 }
 
-.excubo-blazor-treeview-item-nochildren svg path {
+.excubo-blazor-treeview-item-nochildren > div:first-child > svg:first-child path {
     visibility: hidden;
 }
 
