@@ -8,8 +8,8 @@ namespace Excubo.Blazor.TreeViews.__Internal
     {
         [CascadingParameter] protected TreeView<T> TreeView { get; set; }
         protected RenderFragment<ItemContent<T>> ItemTemplate => TreeView.ItemTemplate;
-        protected Func<IEnumerable<T>, IEnumerable<T>> FilterBy => TreeView.FilterBy;
-        protected Func<IEnumerable<T>, IEnumerable<T>> SortBy => TreeView.SortBy;
+        protected Func<IEnumerable<T>, IEnumerable<T>> FilterBy => TreeView.EffectiveFilterBy;
+        protected Func<IEnumerable<T>, IEnumerable<T>> SortBy => TreeView.EffectiveSortBy;
         protected string Class => TreeView?.ListClass;
         [Parameter] public int Level { get; set; }
         [Parameter] public bool Collapsed { get; set; }

@@ -31,14 +31,14 @@
 <CascadingValue Value="this" IsFixed="true">
     @if (GetParent != null)
     {
-        var filtered = FilterBy(Items);
+        var filtered = EffectiveFilterBy(Items);
         var root_elements = filtered.Where(i => GetParent(i) == null).ToList();
         var non_root_elements = filtered.Where(i => GetParent(i) != null).ToList();
         <OrderedListByGetParent Parental="root_elements" Remaining="non_root_elements" GetParent="GetParent" />
     }
     else if (GetChildren != null)
     {
-        var filtered = FilterBy(Items).ToList();
+        var filtered = EffectiveFilterBy(Items).ToList();
         <OrderedListByGetChildren Parental="filtered" GetChildren="GetChildren" />
     }
 </CascadingValue>
