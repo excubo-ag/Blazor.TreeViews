@@ -10,5 +10,13 @@ namespace Excubo.Blazor.TreeViews.__Internal
         [Parameter] public bool HasChildren { get; set; }
         internal bool Collapsed { get; set; }
         internal Action CollapsedChanged { get; set; }
+        internal void SetCollapsed(bool collapsed)
+        {
+            if (Collapsed != collapsed)
+            {
+                Collapsed = collapsed;
+                StateHasChanged();
+            }
+        }
     }
 }

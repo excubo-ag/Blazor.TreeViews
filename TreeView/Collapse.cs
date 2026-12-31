@@ -15,12 +15,15 @@ namespace Excubo.Blazor.TreeViews
         [CascadingParameter] public ListItemBase ListItem { get; set; }
         protected override void OnParametersSet()
         {
-            ListItem.Collapsed = Value;
-            ListItem.CollapsedChanged = () =>
+            if (ListItem != null)
             {
-                Value = ListItem.Collapsed;
-                ValueChanged.InvokeAsync(Value);
-            };
+                ListItem.SetCollapsed(Value);
+                ListItem.CollapsedChanged = () =>
+                {
+                    Value = ListItem.Collapsed;
+                    _ = ValueChanged.InvokeAsync(Value);
+                };
+            }
             base.OnParametersSet();
         }
     }
