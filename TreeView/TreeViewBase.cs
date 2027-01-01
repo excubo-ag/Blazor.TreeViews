@@ -88,41 +88,43 @@ namespace Excubo.Blazor.TreeViews
         public SelectionRefreshHandler SelectionRefreshedProgrammatically;
 		internal void UpdateSelection(T item, bool selected, bool indeterminate)
         {
-            if (SelectedItems == null)
-            {
-                SelectedItems = new List<T>();
-            }
             if (!selected || indeterminate)
             {
-                SelectedItems.Remove(item);
-                InvokeAsync(async () =>
+                if (SelectedItems == null)
                 {
-                    try
-                    {
-                        await SelectedItemsChanged.InvokeAsync(SelectedItems);
-                    }
-                    catch
-                    {
-                    }
-                });
+                    return;
+                }
+                if (SelectedItems.RemoveAll(x => EqualityComparer<T>.Default.Equals(x, item)) > 0)
+                {
+                    InvokeSelectedItemsChanged();
+                }
             }
             else
             {
+                SelectedItems ??= new List<T>();
                 if (!SelectedItems.Contains(item))
                 {
                     SelectedItems.Add(item);
-                    InvokeAsync(async () =>
-                    {
-                        try
-                        {
-                            await SelectedItemsChanged.InvokeAsync(SelectedItems);
-                        }
-                        catch
-                        {
-                        }
-                    });
+                    InvokeSelectedItemsChanged();
                 }
             }
+        }
+        private void InvokeSelectedItemsChanged()
+        {
+            if (!SelectedItemsChanged.HasDelegate)
+            {
+                return;
+            }
+            InvokeAsync(async () =>
+            {
+                try
+                {
+                    await SelectedItemsChanged.InvokeAsync(SelectedItems);
+                }
+                catch
+                {
+                }
+            });
         }
     }
 }
